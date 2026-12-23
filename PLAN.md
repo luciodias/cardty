@@ -2,6 +2,34 @@
 
 Biblioteca Typst para geração procedural de cartas personalizadas para jogos, com suporte a cartas individuais, decks, impressão e corte.
 
+## 0. Estado atual
+
+Legenda: `[x]` implementado, `[~]` parcial, `[ ]` planejado. Refere-se ao núcleo `0.1.0` já commitado no repositório público `luciodias/cardty`, ainda sem submissão ao `typst/packages`.
+
+### Implementado no repositório
+
+- `src/core`: `defaults.typ` (merge profundo, `omit`, `is-auto`), `geometry.typ` (tamanhos de carta, papéis, `to-mm`, frações e slots), `tokens.typ` (tokens, `tint`/`shade`/`mix`/`alpha`, resolução de cores e detecção de ciclos), `random.typ` (LCG determinístico, `make-rng`/`pick-weight`) e `schema.typ` (construtores, resolução de tema/`card-type`/layout/carta, `validate-theme` e `validate-card`).
+- `src/style`: `paint.typ` (cores sólidas e gradientes linear/radial/cônico), `texture.typ` (fundos sólidos, gradientes e imagem; texturas procedurais `grain`, `dots`, `grid`, `lines`, `halftone`, `stars`; `tiling` de imagem), `border.typ` (solid, rounded, dashed, double, ornate, chamfered, hex, circle/oval, polygon), `typography.typ` (estilos e ajuste `shrink` por busca binária) e `icon.typ` (ícones de forma, `svg-path`, imagem/`path` e conteúdo Typst).
+- `src/render`: `markdown.typ` (cmarker com `raw-typst` desligado por padrão e hooks de estilo) e `card.typ` (render CeTZ em camadas com bleed, clipping básico, slots, badges, pips, rarity-strip, footer, imagens e Markdown).
+- `src/builtin`: 7 temas (`default`, `fantasy`, `sci-fi`, `minimal`, `tarot`, `noir`, `pastel`), 7 layouts (`classic`, `full-art`, `split`, `minimal`, `tarot`, `token`, `landscape`), ícones e texturas embutidos.
+- `lib.typ` reexporta a API atual de cartas, temas, layouts, componentes, texturas, bordas, ícones, Markdown, geometria, tokens e validação. `typst.toml`, `LICENSE`, `README.md`, `AGENTS.md` e `assets/emblem.svg` foram criados.
+- Carta individual compilada com sucesso em teste local usando Typst 0.15.1, CeTZ 0.5.3 e cmarker 0.1.10 (importando `lib.typ` localmente).
+
+### Ainda não implementado
+
+- `src/data/loaders.typ` (JSON/TOML/CSV/YAML/Markdown) e `src/data/deck.typ` (`generator`, `generate-cards`, `deck`, `deck-from`).
+- Todo o módulo `src/print/` (imposição, marcas, duplex, provas e plano/lista de corte).
+- Saídas de deck (`individual`, `sheet`, `proof`, `content`), metadados via `pdf.attach` e verso em fluxo duplex.
+- `docs/manual.typ`, `docs/gallery.typ`, `examples/`, `gallery/` e `tests/` estão vazios; Tytanic, `typst-package-check` e testes automatizados ainda não foram configurados.
+- Submissão ao `typst/packages`, auditoria de tamanho/licenças e congelamento da API `0.1.0`.
+
+### Decisões de implementação que diferem da estrutura proposta
+
+- Construtores e resolução de temas, `card-type`, `card-spec`, layouts e validação estão em `src/core/schema.typ`; `src/data/theme.typ` e `src/data/card.typ` não existem como módulos separados.
+- Layouts embutidos são descritores de dados em `src/builtin/layouts.typ`; slots e componentes são renderizados em `src/render/card.typ`, sem os módulos separados `render/layers.typ`, `render/components.typ`, `render/layouts.typ` e `render/frame.typ`.
+- O recorte básico é feito no canvas/render de `card.typ`; o `clip` do CeTZ ainda não foi isolado em um módulo de moldura nem testado em folhas N-up.
+- `fit-text` público implementa apenas `policy: "shrink"`; as políticas `truncate`/`wrap`/`overflow` seguem planejadas.
+
 ## 1. Referências e versões alvo
 
 - **Typst:** 0.15.1 atual; mínimo `0.15.0`.
@@ -68,53 +96,53 @@ dados (Typst/JSON/TOML/CSV/YAML/Markdown)
   -> PDF/PNG (prova)
 ```
 
-Estrutura de módulos proposta:
+Estrutura de módulos atual/proposta (`[x]` implementado, `[ ]` planejado):
 
 ```
 cardty/
-  typst.toml
-  LICENSE
-  README.md
-  lib.typ                     # somente reexportações públicas
+  typst.toml                  # [x] metadados do pacote
+  LICENSE                     # [x] MIT
+  README.md                   # [x] status público atual
+  AGENTS.md                   # [x] guia de desenvolvimento
+  lib.typ                     # [x] somente reexportações públicas
+  assets/emblem.svg           # [x] arte vetorial de teste/demonstração
   src/
     core/
-      defaults.typ            # merge profundo, precedência, validação
-      tokens.typ              # cores, aliases, derivações, detecção de ciclos
-      geometry.typ            # mm/pt/in, tamanhos, bleed, safe, âncoras
-      schema.typ              # construtores e normalizadores dos descritores
-      random.typ              # PRNG determinístico com seed
+      defaults.typ            # [x] merge profundo, omit, is-auto
+      tokens.typ              # [x] cores, aliases, derivações, detecção de ciclos
+      geometry.typ            # [x] mm, tamanhos, papéis, frações, slots
+      schema.typ              # [x] construtores e resolução/validação
+      random.typ              # [x] PRNG determinístico com seed
     data/
-      theme.typ               # temas, herança, paletas e builtins
-      card.typ                # card-type, campos, defaults, geração
-      deck.typ                # coleção, paginação e metadados
-      loaders.typ             # JSON/TOML/CSV/YAML e Markdown
+      loaders.typ             # [ ] JSON/TOML/CSV/YAML e Markdown
+      deck.typ                # [ ] generator, deck, paginação e metadados
     style/
-      paint.typ               # cores, gradientes, preenchimentos e traços
-      texture.typ             # tiling, imagens repetidas, texturas procedurais
-      border.typ              # formas, raios, bordas múltiplas e ornamentos
-      typography.typ          # estilos de texto e ajuste a caixas
-      icon.typ                # registro de ícones e renderização
+      paint.typ               # [x] cores, gradientes, preenchimentos e traços
+      texture.typ             # [x] tiling, imagens repetidas, texturas procedurais
+      border.typ              # [x] formas, raios, bordas múltiplas e ornamentos
+      typography.typ          # [x] estilos de texto e ajuste a caixas
+      icon.typ                # [x] registro de ícones e renderização
     render/
-      markdown.typ            # adaptador cmarker + mapeamento de estilos
-      layers.typ              # ordem de camadas, grupos e recortes
-      components.typ          # componentes reutilizáveis
-      layouts.typ             # layouts embutidos e layout customizado
-      card.typ                # render de uma carta (CeTZ canvas)
-      frame.typ               # moldura, sangria e clipping
+      markdown.typ            # [x] adaptador cmarker + mapeamento de estilos
+      card.typ                # [x] render CeTZ, slots, componentes e bleed
     print/
-      sheet.typ               # imposição N-up
-      marks.typ               # corte, sangria, registro, dobra e barra de cor
-      duplex.typ              # alinhamento frente/verso e espelhamento
-      proof.typ               # provas, guias e folha de calibração
-      plan.typ                # cálculo de plano/lista de corte sem renderizar
+      sheet.typ               # [ ] imposição N-up
+      marks.typ               # [ ] corte, sangria, registro, dobra e barra de cor
+      duplex.typ              # [ ] alinhamento frente/verso e espelhamento
+      proof.typ               # [ ] provas, guias e folha de calibração
+      plan.typ                # [ ] cálculo de plano/lista de corte sem renderizar
     builtin/
-      themes.typ
-      layouts.typ
-      icons.typ
-      textures.typ
-  docs/                       # manual e galeria; excluídos do bundle
-  tests/                      # tytanic; não enviados
+      themes.typ              # [x]
+      layouts.typ             # [x]
+      icons.typ               # [x]
+      textures.typ            # [x]
+  docs/                       # [ ] vazio; manual e galeria
+  examples/                   # [ ] vazio
+  gallery/                    # [ ] vazio
+  tests/                      # [ ] vazio; tytanic
 ```
+
+Nota: `core/schema.typ` concentra o que a proposta inicial distribuía entre `data/theme.typ` e `data/card.typ`; `render/card.typ` concentra slots/componentes/frame.
 
 Regra: `lib.typ` importa apenas os símbolos públicos. Módulos internos usam nomes com prefixo ou não são reexportados.
 
@@ -265,6 +293,8 @@ Valores `auto`/`inherit` resolvem pela camada anterior. Referências a tokens s�
 
 ### 4.6 Deck e geração procedural
 
+**Status:** planejado; `src/data/deck.typ` e `src/data/loaders.typ` ainda não existem. O PRNG determinístico (`make-rng`/`pick-weight`) já está implementado em `src/core/random.typ`.
+
 ```typst
 #let gerador = cardty.generator(
   type: magia,
@@ -295,7 +325,9 @@ Valores `auto`/`inherit` resolvem pela camada anterior. Referências a tokens s�
 
 ### 4.7 Validação e diagnóstico
 
-- `validate-card` / `validate-theme` retornam lista de erros e avisos.
+**Status:** `validate-theme` e `validate-card` já estão implementados e retornam `(ok: bool, errors: (...), warnings: (...))`. `plan` e diagnósticos de impressão/texto dependem dos módulos de print e de tipografia ainda pendentes.
+
+- `validate-card` e `validate-theme` retornam diagnóstico com `ok`, lista de erros e lista de avisos.
 - `plan` calcula sem renderizar: dimensões finais, linhas/colunas, páginas, se a carta cabe na folha, se `gutter < 2 * bleed`, se área segura é maior que a carta, se textos podem estourar.
 - Erros com contexto: caminho do campo, valor recebido e valor esperado.
 - Avisos de compatibilidade: fonte ausente não é detectável de forma confiável, então documentar fontes recomendadas e fornecer fallback explícito.
@@ -336,6 +368,8 @@ Valores `auto`/`inherit` resolvem pela camada anterior. Referências a tokens s�
 #cardty.plan(sheet)
 #cardty.deck-from(path)
 ```
+
+Implementado atualmente em `lib.typ`: `theme`, `card-type`, `layout`, `component`, `icon`, `texture`, `border`, `card-spec`, `resolve-card`, `card`, `markdown`, `fit-text`, `validate-theme`, `validate-card`, além dos aliases de builtins (`themes`, `layouts`, `icons`, `textures`) e helpers de geometria/tokens. Planejados e ainda não exportados: `generator`, `generate-cards`, `deck`, `deck-from`, `print-sheet`, `proof`, `calibration-page`, `cut-list` e `plan`.
 
 Acesso a builtins via `cardty.themes`, `cardty.layouts`, `cardty.icons`, `cardty.textures`.
 
@@ -449,15 +483,17 @@ Para submissão, copiar o conteúdo para `packages/preview/cardty/0.1.0/` no rep
 
 ### `typst.toml` inicial
 
+Arquivo já criado no repositório com os metadados reais:
+
 ```toml
 [package]
 name = "cardty"
 version = "0.1.0"
 entrypoint = "lib.typ"
-authors = ["Autor <https://github.com/usuario>"]
+authors = ["Lucio Dias <https://github.com/luciodias>"]
 license = "MIT"
 description = "Compose print-ready cards and decks procedurally."
-repository = "https://github.com/usuario/cardty"
+repository = "https://github.com/luciodias/cardty"
 compiler = "0.15.0"
 keywords = ["cards", "deck", "print", "cetz", "markdown"]
 categories = ["visualization"]
@@ -475,9 +511,10 @@ exclude = ["/docs/*", "/tests/*", "/examples/*", "/gallery/*", "*.pdf"]
 
 ### Arquivos obrigatórios e documentação
 
-- `README.md` com descrição, exemplos atualizados e compiláveis usando import absoluto `@preview/cardty:0.1.0`.
-- `LICENSE` coerente com o campo `license`.
-- Manual em `docs/manual.typ` e galeria em `docs/gallery.typ`; linkar no README.
+- `README.md` com descrição, exemplos atualizados e compiláveis usando import absoluto `@preview/cardty:0.1.0` (criado; ainda descreve apenas o núcleo de cartas).
+- `LICENSE` coerente com o campo `license` (criado, MIT).
+- Manual em `docs/manual.typ` e galeria em `docs/gallery.typ`; linkar no README (pendente; `docs/` vazio).
+- `AGENTS.md` com instruções de desenvolvimento e armadilhas do Typst (criado).
 - Fontes não podem ser distribuídas pelo pacote: usar fontes padrão do Typst nos exemplos e documentar fontes OFL recomendadas, instalação com `--font-path` e uso no app web.
 - Imagens e arquivos do usuário: aceitar `content` (por exemplo `image("...")`) ou `path` do Typst 0.15; nunca tentar resolver strings de caminho dentro do pacote.
 - Tamanho: manter bundle bem abaixo de 15 MiB e archive abaixo de 30 MiB; incluir apenas ícones/recursos mínimos e de licença clara.
@@ -506,45 +543,55 @@ exclude = ["/docs/*", "/tests/*", "/examples/*", "/gallery/*", "*.pdf"]
 
 ### Marco 0 — Fundação
 
-- Criar `typst.toml`, `lib.typ`, licença, README mínimo e estrutura de módulos.
-- Implementar geometria, presets de tamanho, merge profundo, tokens e validação.
-- Renderizar uma carta mínima via CeTZ com fundo, borda e página no tamanho exato.
-- Configurar Tytanic e `typst-package-check`.
+- [x] Criar `typst.toml`, `lib.typ`, licença, README inicial e estrutura de módulos.
+- [x] Implementar geometria, presets de tamanho, merge profundo, tokens e validação inicial.
+- [x] Renderizar uma carta mínima via CeTZ com fundo, borda e página no tamanho exato (compilação verificada localmente).
+- [ ] Configurar Tytanic e `typst-package-check`.
 
 ### Marco 1 — Sistema visual
 
-- Fundos sólidos/gradientes/imagens e `tiling`.
-- Texturas procedurais e imagens repetidas.
-- Bordas, formas, raios, dupla borda, ornamentos e `clip`.
-- Ícones via `svg-path`, imagem e conteúdo.
-- Tipografia, ajuste de texto e Markdown com `cmarker`.
-- Layout `classic` e componentes essenciais.
+- [x] Fundos sólidos, gradientes (linear/radial/cônico) e fundos de imagem.
+- [x] Texturas procedurais (`grain`, `dots`, `grid`, `lines`, `halftone`, `stars`) e imagens repetidas via `tiling`.
+- [~] Bordas e formas (solid, rounded, dashed, double, ornate, chamfered, hex, circle/oval, polygon), raios e ornamentos; recorte básico no render, faltando validar `clip` CeTZ em todos os casos.
+- [x] Ícones via forma, `svg-path`, imagem/`path` e conteúdo Typst.
+- [~] Tipografia e Markdown com cmarker (`raw-typst` desligado por padrão); ajuste `shrink` implementado, políticas `truncate`/`wrap`/`overflow` pendentes.
+- [x] Layout `classic` e componentes essenciais; layouts adicionais (`full-art`, `split`, `minimal`, `tarot`, `token`, `landscape`) e componentes de badge/pips/raridade também implementados.
 
 ### Marco 2 — Dados, temas e decks
 
-- `card-type`, herança de temas, `overrides` e registros nomeados.
-- Loaders JSON/TOML/CSV/YAML/Markdown.
-- Gerador procedural com seed e validação.
-- Layouts adicionais e componentes de atributos/raridade.
-- Modos de saída individual, deck e folha de contato.
+- [x] `card-type`, herança de temas, `overrides` e registros nomeados.
+- [ ] Loaders JSON/TOML/CSV/YAML/Markdown.
+- [ ] Gerador procedural com seed e validação de unicidade/restrições (PRNG base já existe em `src/core/random.typ`).
+- [x] Layouts adicionais e componentes de atributos/raridade.
+- [ ] Modos de saída `individual`, `sheet`, `proof` e `content` (o render de carta individual já existe via `card`).
 
 ### Marco 3 — Impressão e corte
 
-- Imposição N-up, margens, gutter, rotação e múltiplas folhas.
-- Marcas de corte/sangria/segurança/registro/barra de cor.
-- `page(bleed:)` para modo POD e folha com slug para modo gráfico.
-- Frente/verso, duplex, espelhamento e registro.
-- `plan`, `cut-list`, `proof` e folha de calibração.
+- [ ] Imposição N-up, margens, gutter, rotação e múltiplas folhas.
+- [ ] Marcas de corte/sangria/segurança/registro/barra de cor.
+- [ ] `page(bleed:)` para modo POD e folha com slug para modo gráfico.
+- [ ] Frente/verso, duplex, espelhamento e registro.
+- [ ] `plan`, `cut-list`, `proof` e folha de calibração.
 
 ### Marco 4 — Estabilização e publicação
 
-- Documentação completa, manual PDF, galeria e exemplos compiláveis.
-- Testes de regressão visual e de performance com decks grandes.
-- Auditoria de tamanho, licenças, acessibilidade básica e compatibilidade.
-- Revisão de API e congelamento para `0.1.0`.
-- Submissão ao `typst/packages` via PR com sparse checkout.
+- [x] Estrutura inicial do repositório público, `typst.toml`, `README.md`, `LICENSE` e `AGENTS.md` preparados.
+- [ ] Documentação completa, manual PDF, galeria e exemplos compiláveis.
+- [ ] Testes de regressão visual e de performance com decks grandes.
+- [ ] Auditoria de tamanho, licenças, acessibilidade básica e compatibilidade.
+- [ ] Revisão de API e congelamento para `0.1.0`.
+- [ ] Submissão ao `typst/packages` via PR com sparse checkout.
 
 ## 12. Riscos e decisões abertas
+
+**Status das decisões abertas:**
+
+- Item 1: recorte básico já funciona no render; validação de performance e em folhas N-up pendente.
+- Itens 2, 3 e 5: pendentes junto com os módulos de impressão e a documentação.
+- Item 4: `page(bleed:)` foi validado localmente em página única no Typst 0.15.1; folhas N-up pendentes.
+- Item 6: `raw-typst: false` já é o padrão em `markdown`; definição do subconjunto seguro e mensagens de erro pendente.
+- Item 7: o bundle atual é pequeno; auditoria final de tamanho e recursos pendente.
+- Item 8: `LICENSE` MIT criada; auditar avisos/atribuições de CeTZ e cmarker antes da submissão.
 
 1. **Recorte com CeTZ `clip`:** validar performance e comportamento em cartas com muitas camadas e em folhas N-up. Fallback: limitar recortes ao fundo/textura e usar formas nativas para conteúdo.
 2. **Bleed compartilhado em grade:** definir política padrão para `gutter < 2 * bleed`; recomendação inicial é exigir gutter suficiente ou avisar e recortar sangria no ponto médio.
@@ -553,4 +600,4 @@ exclude = ["/docs/*", "/tests/*", "/examples/*", "/gallery/*", "*.pdf"]
 5. **Cor:** avaliar suporte real a CMYK no Typst atual; se insuficiente, documentar fluxo RGB + prova física e deixar barra de cor/calibração como auxílio.
 6. **Markdown não confiável:** manter `raw-typst` desligado por padrão; definir subconjunto seguro e mensagens de erro.
 7. **Tamanho do pacote:** limitar recursos embutidos a ícones vetoriais pequenos e exemplos sem imagens pesadas; usar assets gerados proceduralmente nos testes.
-8. **Compatibilidade de licenças:** CeTZ é LGPL-3.0-or-later; o pacote pode depender dela, mas a licença e a documentação devem dejar claro o uso e não copiar código sem atribuição.
+8. **Compatibilidade de licenças:** CeTZ é LGPL-3.0-or-later; o pacote pode depender dela, mas a licença e a documentação devem deixar claro o uso e não copiar código sem atribuição.
