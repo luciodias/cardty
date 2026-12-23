@@ -1,0 +1,12 @@
+[package]
+name = "cardty"
+version = "0.1.0"
+entrypoint = "lib.typ"
+authors = ["Lucio Dias <https://github.com/luciodias>"]
+license = "MIT"
+description = "Compose print-ready cards and decks procedurally."
+repository = "https://github.com/luciodias/cardty"
+compiler = "0.15.0"
+keywords = ["cards", "deck", "print", "cetz", "markdown"]
+categories = ["visualization"]
+exclude = ["/docs/*", "/tests/*", "/examples/*", "/gallery/*", "*.pdf"]
